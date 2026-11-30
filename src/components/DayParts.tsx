@@ -43,7 +43,7 @@ export function DayStats({ plan }: { plan: Plan }) {
   )
 }
 
-export function WhyCard({ mode, plan, group }: { mode: ViewMode; plan: Plan; group: Plan }) {
+export function WhyCard({ mode, plan, group, leadRef }: { mode: ViewMode; plan: Plan; group: Plan; leadRef?: (el: HTMLParagraphElement | null) => void }) {
   const why = whyText(mode, plan, group)
   return (
     <motion.div layout="position" className="card rounded-[1.75rem] p-4">
@@ -52,7 +52,9 @@ export function WhyCard({ mode, plan, group }: { mode: ViewMode; plan: Plan; gro
         <RoleBadge role="ai" label="Written by the AI model" />
       </div>
       <motion.div key={mode + plan.order.join()} initial={{ opacity: 0, filter: 'blur(4px)' }} animate={{ opacity: 1, filter: 'blur(0px)' }} transition={{ duration: 0.4 }}>
-        <p className="font-display mt-2.5 text-xl font-bold leading-6 text-ink">{why.lead}</p>
+        <p ref={leadRef} className="font-display mt-2.5 text-xl font-bold leading-6 text-ink">
+          {why.lead}
+        </p>
         <p className="mt-1.5 text-sm leading-5 text-ink-2">{why.detail}</p>
       </motion.div>
     </motion.div>

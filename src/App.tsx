@@ -79,6 +79,7 @@ function AppScreens() {
   const screen = useApp((s) => s.screen)
   const dir = useApp((s) => s.dir)
   const tabs = useApp((s) => TAB_SCREENS.includes(s.screen) && !s.detail && !s.aiDark)
+  const floor = tabs && screen !== 'plan'
   const reduced = useReduced()
   const Current = SCREENS[screen]
   const shift = reduced ? 0 : 28 * dir
@@ -105,7 +106,7 @@ function AppScreens() {
       {/* A soft floor so content fades out under the floating tab bar */}
       <div
         aria-hidden
-        className={`pointer-events-none absolute inset-x-0 bottom-0 z-[25] h-28 bg-[linear-gradient(0deg,var(--color-sky-50)_22%,oklch(0.975_0.012_240/0))] transition-opacity duration-500 ${tabs ? 'opacity-100' : 'opacity-0'}`}
+        className={`pointer-events-none absolute inset-x-0 bottom-0 z-[25] h-28 bg-[linear-gradient(0deg,var(--color-sky-50)_22%,oklch(0.975_0.012_240/0))] transition-opacity duration-500 ${floor ? 'opacity-100' : 'opacity-0'}`}
       />
       <AnimatePresence>{tabs && <TabBar key="tabs" />}</AnimatePresence>
       <StopDetail />

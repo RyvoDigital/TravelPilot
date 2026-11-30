@@ -391,27 +391,7 @@
   white-space: nowrap;
 }
 
-/* When the map is zoomed out, the old-town stops sit close together: keep only the far labels. */
+/* A pin's label sits on whichever side is free; it slides over when the side changes. */
 .map-pin-label {
-  transition: opacity 300ms ease;
-}
-.map-pins[data-zoom='far'] .map-pin-label:not([data-far]) {
-  opacity: 0;
-}
-
-/* In the rain the stage goes dark, so the presenter rails switch to light text. */
-.rail {
-  transition: color 1s ease;
-}
-.stage[data-weather='rain'] .rail {
-  --color-ink: oklch(0.985 0.005 240);
-  --color-ink-2: oklch(0.93 0.012 240);
-  --color-ink-3: oklch(0.86 0.018 240);
-  --color-ink-4: oklch(0.76 0.022 240);
-}
-.stage[data-weather='rain'] .rail :is(.keep-ink, kbd) {
-  --color-ink: oklch(0.19 0.03 255);
-  --color-ink-2: oklch(0.43 0.03 250);
-  --color-ink-3: oklch(0.6 0.025 248);
-  --color-ink-4: oklch(0.76 0.02 246);
+  transition: transform 260ms var(--ease-out);
 }

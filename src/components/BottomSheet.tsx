@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { animate, motion, useDragControls, useMotionValue } from 'motion/react'
 import { rem, useReduced } from '../lib/useReduced'
 
@@ -13,14 +13,28 @@ interface Props {
   topGap: number
   header: ReactNode
   children: ReactNode
+  /**
+   * Keep the scrolling content clear of the floating tab bar: it fades out just above
+   * the bar at every sheet height, instead of sliding underneath it.
+   */
+  clearTabs?: boolean
+  /** With clearTabs: size the half height so the content down to this element is fully visible above the tab bar. */
+  halfTo?: HTMLElement | null
+  /** Reports the half height actually used, in rem. */
+  onHalf?: (rem: number) => void
 }
 
 const ORDER: Snap[] = ['peek', 'half', 'full']
 
 /** A glass sheet that drags with the finger and settles at one of three heights. */
-export function BottomSheet({ snap, onSnap, peek, half, topGap, header, children }: Props) {
+export function BottomSheet({ snap, onSnap, peek, half, topGap, header, children, clearTabs = false, halfTo, onHalf }: Props) {
   const wrap = useRef<HTMLDivElement>(null)
   const scroller = useRef<HTMLDivElement>(null)
+  const section = useRef<HTMLElement>(null)
+  const head = useRef<HTMLDivElement>(null)
+  const probe = useRef<HTMLDivElement>(null)
+  const [floor, setFloor] = useState(0)
+  const [fit, setFit] = useState(0)
   const controls = useDragControls()
   const y = useMotionValue(2000)
   const [h, setH] = useState(0)
@@ -30,15 +44,57 @@ export function BottomSheet({ snap, onSnap, peek, half, topGap, header, children
   useLayoutEffect(() => {
     const el = wrap.current
     if (!el) return
-    const measure = () => setH(el.clientHeight)
+    const measure = () => {
+      setH(el.clientHeight)
+      setFloor(probe.current?.offsetHeight ?? 0)
+    }
     measure()
     const ro = new ResizeObserver(measure)
     ro.observe(el)
     return () => ro.disconnect()
   }, [])
 
+  // How tall the sheet must stand for the halfTo element to sit fully above the tab bar.
+  useLayoutEffect(() => {
+    const el = halfTo
+    const sec = section.current
+    if (!clearTabs || !el || !sec) return
+    const measure = () => {
+      if (!el.isConnected) return
+      const bottom = el.offsetParent === sec ? el.offsetTop + el.offsetHeight : el.getBoundingClientRect().bottom - sec.getBoundingClientRect().top
+      // Room for the fade that sits between the content and the tab bar.
+      setFit(Math.ceil(bottom + rem(1.4) + floor))
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    if (head.current) ro.observe(head.current)
+    return () => ro.disconnect()
+  }, [clearTabs, halfTo, floor, h])
+
   const sheetH = Math.max(0, h - rem(topGap))
-  const pos: Record<Snap, number> = { full: 0, half: Math.max(0, sheetH - rem(half)), peek: Math.max(0, sheetH - rem(peek)) }
+  const halfPx = clearTabs && halfTo && fit > rem(peek) ? Math.min(fit, sheetH) : rem(half)
+  const pos: Record<Snap, number> = { full: 0, half: Math.max(0, sheetH - halfPx), peek: Math.max(0, sheetH - rem(peek)) }
+
+  useEffect(() => {
+    if (h) onHalf?.(Math.round((halfPx / rem(1)) * 4) / 4)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [halfPx, h])
+
+  // Fade the content out above the tab bar. The cut follows the sheet as it moves.
+  const mask = useCallback(() => {
+    const el = scroller.current
+    if (!el || !clearTabs || !h) return
+    const cut = Math.max(0, h - floor - (rem(topGap) + y.get() + (head.current?.offsetHeight ?? 0)))
+    const img = `linear-gradient(180deg, #000 ${Math.max(0, cut - rem(1.25)).toFixed(1)}px, transparent ${cut.toFixed(1)}px)`
+    el.style.maskImage = img
+    el.style.setProperty('-webkit-mask-image', img)
+  }, [clearTabs, floor, h, topGap, y])
+
+  useLayoutEffect(() => {
+    mask()
+    return y.on('change', mask)
+  }, [mask, y])
 
   useEffect(() => {
     if (!h) return
@@ -50,7 +106,7 @@ export function BottomSheet({ snap, onSnap, peek, half, topGap, header, children
     if (snap !== 'full') scroller.current?.scrollTo({ top: 0 })
     return () => c.stop()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [snap, h, peek, half, topGap])
+  }, [snap, h, peek, halfPx, topGap])
 
   const settle = (velocity: number) => {
     // Project where the sheet would coast to, then pick the nearest resting point.
@@ -63,7 +119,10 @@ export function BottomSheet({ snap, onSnap, peek, half, topGap, header, children
 
   return (
     <div ref={wrap} className="pointer-events-none absolute inset-0 z-20">
+      {/* Measures where the top of the floating tab bar sits, plus a little air. */}
+      <div ref={probe} aria-hidden className="absolute bottom-0 w-0" style={{ height: 'calc(max(var(--safe-bottom), 0.75rem) + 4.375rem)' }} />
       <motion.section
+        ref={section}
         drag="y"
         dragControls={controls}
         dragListener={false}
@@ -75,6 +134,7 @@ export function BottomSheet({ snap, onSnap, peek, half, topGap, header, children
         className="glass pointer-events-auto absolute inset-x-0 flex flex-col rounded-t-[2rem]"
       >
         <div
+          ref={head}
           onPointerDown={(e) => controls.start(e)}
           className="shrink-0 cursor-grab touch-none active:cursor-grabbing"
         >

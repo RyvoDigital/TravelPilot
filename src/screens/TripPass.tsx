@@ -32,14 +32,14 @@ export function TripPassScreen() {
         <TrustAndDemo />
       </header>
 
-      <div className="absolute inset-x-5 flex flex-col" style={{ top: 'calc(var(--safe-top) + 3.5rem)', bottom: 'calc(max(var(--safe-bottom), 0.75rem) + 5.25rem)' }}>
+      <div className="absolute inset-x-5 flex flex-col justify-between" style={{ top: 'calc(var(--safe-top) + 3.5rem)', bottom: 'calc(max(var(--safe-bottom), 0.75rem) + 5.25rem)' }}>
         <motion.div {...rise(0)}>
           <h1 className="font-display text-[2.6rem] font-extrabold leading-[2.6rem] tracking-[-0.03em] text-ink">
             Free to plan. <span className="text-ink-3">Pay when the group travels.</span>
           </h1>
         </motion.div>
 
-        <motion.div {...rise(1)} className="mt-6">
+        <motion.div {...rise(1)}>
           <div className="flex items-baseline justify-between">
             <h2 className="font-display text-xl font-bold text-ink">Free</h2>
             <span className="text-sm text-ink-2">EUR 0, always</span>
@@ -54,7 +54,7 @@ export function TripPassScreen() {
           </ul>
         </motion.div>
 
-        <motion.div {...rise(2)} role="radiogroup" aria-label="Choose a pass" className="mt-6 flex flex-col gap-2.5">
+        <motion.div {...rise(2)} role="radiogroup" aria-label="Choose a pass" className="flex flex-col gap-2.5">
           {tiers.map((t) => {
             const on = tier === t.id
             return (
@@ -89,15 +89,16 @@ export function TripPassScreen() {
           })}
         </motion.div>
 
-        <motion.p {...rise(3)} className="mt-5 text-sm leading-5 text-ink-2">
+        <motion.p {...rise(3)} className="text-sm leading-5 text-ink-2">
           We also earn a commission when you book a hotel or a flight through a link. <span className="font-semibold text-ink">Commissions never affect rankings.</span>
         </motion.p>
 
+        <div>
         <motion.button
           {...rise(4)}
           type="button"
           onClick={() => setActive((a) => !a)}
-          className={`mt-auto flex h-14 w-full items-center justify-center overflow-hidden rounded-full text-lg font-semibold transition-colors duration-300 ${active ? 'bg-ocean-soft text-ocean' : 'btn-ink'}`}
+          className={`flex h-14 w-full items-center justify-center overflow-hidden rounded-full text-lg font-semibold transition-colors duration-300 ${active ? 'bg-ocean-soft text-ocean' : 'btn-ink'}`}
         >
           <AnimatePresence mode="popLayout" initial={false}>
             <motion.span
@@ -121,6 +122,7 @@ export function TripPassScreen() {
           </AnimatePresence>
         </motion.button>
         <p className="mt-2.5 text-center text-2xs text-ink-3">Demo only. Nothing is charged.</p>
+        </div>
       </div>
     </div>
   )

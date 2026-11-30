@@ -122,6 +122,49 @@ function livePosition(plan: Plan, legs: Leg[], now: number): XY | null {
   return legs[legs.length - 1].b
 }
 
+/**
+ * Pins that would sit on top of each other are pushed apart until each one is clear.
+ * The result depends only on where the stops are on screen, so it stays smooth while
+ * the camera moves. `fixed` is the hotel pin, which the others step around.
+ */
+function spread(anchors: XY[], fixed: XY | null, min: number, minFixed: number): XY[] {
+  const out = anchors.map((p) => ({ x: p.x, y: p.y }))
+  for (let pass = 0; pass < 28; pass++) {
+    let moved = false
+    for (let i = 0; i < out.length; i++) {
+      for (let j = i + 1; j < out.length; j++) {
+        let dx = out[j].x - out[i].x
+        let dy = out[j].y - out[i].y
+        let d = Math.hypot(dx, dy)
+        if (d >= min) continue
+        if (d < 0.01) {
+          dx = Math.cos(i * 2.4)
+          dy = Math.sin(i * 2.4)
+          d = 1
+        }
+        const push = (min - d) / 2 + 0.01
+        out[i].x -= (dx / d) * push
+        out[i].y -= (dy / d) * push
+        out[j].x += (dx / d) * push
+        out[j].y += (dy / d) * push
+        moved = true
+      }
+      if (fixed) {
+        const dx = out[i].x - fixed.x
+        const dy = out[i].y - fixed.y
+        const d = Math.hypot(dx, dy) || 1
+        if (d < minFixed) {
+          out[i].x += (dx / d) * (minFixed - d + 0.01)
+          out[i].y += (dy / d) * (minFixed - d + 0.01)
+          moved = true
+        }
+      }
+    }
+    if (!moved) break
+  }
+  return out
+}
+
 function RouteLayer({
   world,
   cam,
@@ -218,6 +261,10 @@ export function BarcelonaMap({ plan, insets, tone = 'plan', now, placesOnly = fa
 
   const liveRef = useRef<XY | null>(live)
   liveRef.current = live
+  const orderRef = useRef(plan.order)
+  orderRef.current = plan.order
+  const leaderEls = useRef(new Map<string, SVGGElement>())
+  const labelEls = useRef(new Map<string, HTMLElement>())
 
   // Write the camera to the DOM. No React renders while it moves.
   const paint = useCallback(() => {
@@ -227,11 +274,85 @@ export function BarcelonaMap({ plan, insets, tone = 'plan', now, placesOnly = fa
       labels.current.style.setProperty('--k', String(1 / c.s))
       labels.current.dataset.zoom = c.s < 0.17 ? 'far' : 'near'
     }
-    if (pins.current) pins.current.dataset.zoom = c.s < 0.19 ? 'far' : 'near'
+    const toScreen = (p: XY) => ({ x: p.x * c.s + c.tx, y: p.y * c.s + c.ty })
+    const order = orderRef.current
+    const hotel = toScreen(markers.get('hotel')!)
+    const anchors = order.map((id) => toScreen(markers.get(id)!))
+    // Spread the pins that would overlap, and tie each one back to its place with a leader line.
+    const spots = spread(anchors, hotel, rem(2.95), rem(2.35))
+    const at = new Map<string, XY>()
+    order.forEach((id, i) => at.set(id, spots[i]))
     markerEls.current.forEach((el, id) => {
-      const p = id === 'live' ? liveRef.current : markers.get(id)
+      const p = id === 'live' ? (liveRef.current ? toScreen(liveRef.current) : null) : id === 'hotel' ? hotel : at.get(id)
       if (!p) return
-      el.style.transform = `translate3d(${(p.x * c.s + c.tx).toFixed(1)}px, ${(p.y * c.s + c.ty).toFixed(1)}px, 0)`
+      el.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0)`
+    })
+    // Each label goes on whichever side of its pin is free of other pins and labels.
+    const R = rem(1.25)
+    const gap = rem(0.45)
+    const width = root.current?.clientWidth ?? 0
+    const placed: { x: number; y: number; w: number; h: number }[] = []
+    const hits = (r: { x: number; y: number; w: number; h: number }, self: number) => {
+      let n = 0
+      const circle = (cx: number, cy: number, rad: number) => {
+        const nx = Math.max(r.x - r.w / 2, Math.min(cx, r.x + r.w / 2))
+        const ny = Math.max(r.y - r.h / 2, Math.min(cy, r.y + r.h / 2))
+        return Math.hypot(cx - nx, cy - ny) < rad
+      }
+      spots.forEach((p, j) => {
+        if (j !== self && circle(p.x, p.y, R + 2)) n += 2
+      })
+      if (circle(hotel.x, hotel.y, rem(0.95))) n += 1
+      for (const o of placed) if (Math.abs(o.x - r.x) < (o.w + r.w) / 2 && Math.abs(o.y - r.y) < (o.h + r.h) / 2) n += 2
+      if (width && (r.x - r.w / 2 < 4 || r.x + r.w / 2 > width - 4)) n += 3
+      return n
+    }
+    order.forEach((id, i) => {
+      const el = labelEls.current.get(id)
+      if (!el) return
+      const w = el.offsetWidth
+      const h = el.offsetHeight
+      const p = spots[i]
+      const sides = {
+        right: { dx: R + gap + w / 2, dy: 0 },
+        left: { dx: -(R + gap + w / 2), dy: 0 },
+        bottom: { dx: 0, dy: R + gap + h / 2 },
+        top: { dx: 0, dy: -(R + gap + h / 2) },
+      }
+      const prefer = [LABEL_SIDE[id], 'right', 'left', 'bottom', 'top'] as const
+      let best = sides[prefer[0]]
+      let bestHits = Infinity
+      for (const side of prefer) {
+        const c = sides[side]
+        const n = hits({ x: p.x + c.dx, y: p.y + c.dy, w, h }, i)
+        if (n < bestHits) {
+          bestHits = n
+          best = c
+        }
+        if (n === 0) break
+      }
+      placed.push({ x: p.x + best.dx, y: p.y + best.dy, w, h })
+      el.style.transform = `translate(calc(-50% + ${best.dx.toFixed(1)}px), calc(-50% + ${best.dy.toFixed(1)}px))`
+    })
+    const shown = rem(0.45)
+    leaderEls.current.forEach((g, id) => {
+      const i = order.indexOf(id as StopId)
+      const moved = i >= 0 && Math.hypot(spots[i].x - anchors[i].x, spots[i].y - anchors[i].y) > shown
+      g.style.opacity = moved ? '1' : '0'
+      if (!moved) return
+      const a = anchors[i]
+      const b = spots[i]
+      for (const el of Array.from(g.children)) {
+        if (el.tagName === 'line') {
+          el.setAttribute('x1', a.x.toFixed(1))
+          el.setAttribute('y1', a.y.toFixed(1))
+          el.setAttribute('x2', b.x.toFixed(1))
+          el.setAttribute('y2', b.y.toFixed(1))
+        } else {
+          el.setAttribute('cx', a.x.toFixed(1))
+          el.setAttribute('cy', a.y.toFixed(1))
+        }
+      }
     })
   }, [markers])
 
@@ -324,6 +445,21 @@ export function BarcelonaMap({ plan, insets, tone = 'plan', now, placesOnly = fa
         <AnimatePresence>
           {size && !placesOnly && <RouteLayer key={`${routeKey}${tone}`} world={routeWorld} cam={cam} tick={tick} tone={tone} reduced={reduced} quick={quick} />}
         </AnimatePresence>
+        {/* Leader lines: where a pin has stepped aside, a line and a dot mark its true place. */}
+        {(Object.keys(STOPS) as StopId[]).map((id) => (
+          <g
+            key={id}
+            ref={(el) => {
+              if (el) leaderEls.current.set(id, el)
+              else leaderEls.current.delete(id)
+            }}
+            style={{ opacity: 0, transition: 'opacity 250ms ease' }}
+          >
+            <line stroke="var(--map-route-casing)" strokeWidth={rem(0.2)} strokeLinecap="round" />
+            <line stroke="var(--color-ink)" strokeWidth={rem(0.085)} strokeLinecap="round" />
+            <circle r={rem(0.24)} fill="var(--color-cloud)" stroke="var(--color-ink)" strokeWidth={rem(0.1)} />
+          </g>
+        ))}
       </svg>
 
       <div ref={pins} className="map-pins pointer-events-none absolute inset-0">
@@ -336,7 +472,6 @@ export function BarcelonaMap({ plan, insets, tone = 'plan', now, placesOnly = fa
         <AnimatePresence>
           {plan.order.map((id, i) => {
             const stop = STOPS[id]
-            const side = LABEL_SIDE[id]
             return (
               <div key={id} ref={setMarker(id)} className="absolute left-0 top-0" style={{ zIndex: 10 + i }}>
                 <motion.button
@@ -358,16 +493,11 @@ export function BarcelonaMap({ plan, insets, tone = 'plan', now, placesOnly = fa
                     )}
                   </span>
                   <span
-                    data-far={stop.pos.v > 1 || stop.pos.v < -1 ? '' : undefined}
-                    className={`map-pin-label glass-thin absolute whitespace-nowrap rounded-full px-2 py-0.5 text-2xs font-medium text-ink ${
-                      side === 'left'
-                        ? 'right-full top-1/2 mr-1.5 -translate-y-1/2'
-                        : side === 'right'
-                          ? 'left-full top-1/2 ml-1.5 -translate-y-1/2'
-                          : side === 'top'
-                            ? 'bottom-full left-1/2 mb-1.5 -translate-x-1/2'
-                            : 'left-1/2 top-full mt-1.5 -translate-x-1/2'
-                    }`}
+                    ref={(el) => {
+                      if (el) labelEls.current.set(id, el)
+                      else labelEls.current.delete(id)
+                    }}
+                    className="map-pin-label glass-thin absolute left-1/2 top-1/2 whitespace-nowrap rounded-full px-2 py-0.5 text-2xs font-medium text-ink"
                   >
                     {stop.short}
                   </span>

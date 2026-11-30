@@ -95,7 +95,7 @@ export function TrustSheet() {
               <span className="font-semibold">Demo with sample data.</span> Prices and hours are not live.
             </div>
             <p className="mt-3 text-center text-xs text-ink-3">Commissions never affect rankings.</p>
-            <p className="mt-1 text-center text-2xs text-ink-4">Photos: Unsplash and Wikimedia Commons contributors. Full credits in CREDITS.md.</p>
+            <p className="mt-1 text-center text-2xs text-ink-4">Photos: Unsplash contributors. Full credits in CREDITS.md.</p>
           </motion.div>
         </motion.div>
       )}

@@ -22,7 +22,8 @@ const MODES: { id: ViewMode; label: string }[] = [
 ]
 
 const PEEK = 19.6
-const HALF = 28.5
+/** Starting value. The sheet sizes its half height so the "Why this plan" sentence sits clear of the tab bar. */
+const HALF = 29.5
 
 /** Screen 6, the hero: the map, the route, and the day in a glass sheet. */
 export function PlanScreen() {
@@ -38,6 +39,8 @@ export function PlanScreen() {
   const go = useApp((s) => s.go)
   const voted = useApp((s) => s.voted)
   const [snap, setSnap] = useState<Snap>('half')
+  const [half, setHalf] = useState(HALF)
+  const [why, setWhy] = useState<HTMLParagraphElement | null>(null)
 
   const mapPlan = useMemo(() => viewPlan(mode, mapDay), [mode, mapDay])
   const listPlan = useMemo(() => viewPlan(mode, listDay), [mode, listDay])
@@ -50,7 +53,7 @@ export function PlanScreen() {
       <BarcelonaMap
         plan={mapPlan}
         tone={mode === 'group' ? 'plan' : 'compare'}
-        insets={{ top: 7.2, bottom: HALF }}
+        insets={{ top: 7.2, bottom: half }}
         onStop={openDetail}
       >
         <MapWeather weather={atmo} />
@@ -78,6 +81,12 @@ export function PlanScreen() {
         peek={PEEK}
         half={HALF}
         topGap={6.6}
+        clearTabs
+        halfTo={why}
+        onHalf={(v) => {
+          // Hold the map still while a replan card is pushing the content down.
+          if (!cardUp) setHalf(v)
+        }}
         header={
           <div className="px-4 pb-3.5">
             <div className="flex items-center gap-2">
@@ -125,7 +134,7 @@ export function PlanScreen() {
       >
         <div className="flex flex-col gap-3 px-4 pt-0.5" style={{ paddingBottom: 'calc(max(var(--safe-bottom), 0.75rem) + 6rem)' }}>
           <WhatChanged />
-          <WhyCard mode={mode} plan={listPlan} group={group} />
+          <WhyCard mode={mode} plan={listPlan} group={group} leadRef={setWhy} />
           <motion.div layout="position" className="flex items-center justify-between px-1 pt-1.5">
             <h2 className="font-display text-xl font-bold text-ink">{TRIP.dayLabel}</h2>
             <RoleBadge role="code" label="Scheduled by code" />
