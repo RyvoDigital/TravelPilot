@@ -55,10 +55,13 @@ interface Props {
   scope: string
   /** The stop whose photo is currently flying to the detail screen. */
   openId?: StopId | null
+  /** Receives the row the group is at now (or the next one), so a sheet can size itself to show it whole. */
+  focusRef?: (el: HTMLLIElement | null) => void
 }
 
-export function Timeline({ plan, now, added = [], moved = [], onOpen, onSkip, scope, openId }: Props) {
+export function Timeline({ plan, now, added = [], moved = [], onOpen, onSkip, scope, openId, focusRef }: Props) {
   const reduced = useReduced()
+  const focus = now === undefined ? undefined : (plan.stops.find((s) => now < s.end) ?? plan.stops[plan.stops.length - 1])?.id
   return (
     <ol className="relative">
       <AnimatePresence initial={false} mode="popLayout">
@@ -72,6 +75,7 @@ export function Timeline({ plan, now, added = [], moved = [], onOpen, onSkip, sc
           return (
             <motion.li
               key={s.id}
+              ref={s.id === focus ? focusRef : undefined}
               layout={reduced ? false : 'position'}
               initial={reduced ? { opacity: 0 } : { opacity: 0, x: 44, filter: 'blur(6px)' }}
               animate={{ opacity: 1, x: 0, filter: 'blur(0px)' }}

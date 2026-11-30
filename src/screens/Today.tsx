@@ -37,6 +37,8 @@ export function TodayScreen() {
   const detail = useApp((s) => s.detail)
   const skip = useApp((s) => s.skip)
   const [snap, setSnap] = useState<Snap>('half')
+  const [half, setHalf] = useState(HALF)
+  const [focusRow, setFocusRow] = useState<HTMLLIElement | null>(null)
 
   const mapPlan = useMemo(() => planFor(mapDay), [mapDay])
   const listPlan = useMemo(() => planFor(listDay), [listDay])
@@ -50,7 +52,7 @@ export function TodayScreen() {
 
   return (
     <div className="absolute inset-0">
-      <BarcelonaMap plan={mapPlan} now={mapNow} insets={{ top: 10.5, bottom: HALF }} onStop={openDetail}>
+      <BarcelonaMap plan={mapPlan} now={mapNow} insets={{ top: 10.5, bottom: half }} onStop={openDetail}>
         <MapWeather weather={atmo} />
       </BarcelonaMap>
 
@@ -91,6 +93,12 @@ export function TodayScreen() {
         peek={PEEK}
         half={HALF}
         topGap={6.6}
+        clearTabs
+        halfTo={focusRow}
+        onHalf={(v) => {
+          // Hold the map still while a replan card is pushing the content down.
+          if (!cardUp) setHalf(v)
+        }}
         header={
           <div className="flex items-end justify-between gap-3 px-5 pb-3.5">
             <div>
@@ -137,6 +145,7 @@ export function TodayScreen() {
               plan={listPlan}
               now={now}
               scope="today"
+              focusRef={setFocusRow}
               openId={detail}
               added={replan?.change.added}
               moved={replan?.change.moved}

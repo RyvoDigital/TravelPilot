@@ -79,7 +79,7 @@ function AppScreens() {
   const screen = useApp((s) => s.screen)
   const dir = useApp((s) => s.dir)
   const tabs = useApp((s) => TAB_SCREENS.includes(s.screen) && !s.detail && !s.aiDark)
-  const floor = tabs && screen !== 'plan'
+  const floor = tabs && screen !== 'plan' && screen !== 'today'
   const reduced = useReduced()
   const Current = SCREENS[screen]
   const shift = reduced ? 0 : 28 * dir

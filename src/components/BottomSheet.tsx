@@ -25,6 +25,8 @@ interface Props {
 }
 
 const ORDER: Snap[] = ['peek', 'half', 'full']
+/** Length of the fade above the tab bar, in rem. */
+const FADE = 0.85
 
 /** A glass sheet that drags with the finger and settles at one of three heights. */
 export function BottomSheet({ snap, onSnap, peek, half, topGap, header, children, clearTabs = false, halfTo, onHalf }: Props) {
@@ -61,14 +63,23 @@ export function BottomSheet({ snap, onSnap, peek, half, topGap, header, children
     if (!clearTabs || !el || !sec) return
     const measure = () => {
       if (!el.isConnected) return
-      const bottom = el.offsetParent === sec ? el.offsetTop + el.offsetHeight : el.getBoundingClientRect().bottom - sec.getBoundingClientRect().top
+      // Layout position inside the sheet, ignoring any transform an animation has applied.
+      let bottom = el.offsetHeight
+      let node: HTMLElement | null = el
+      while (node && node !== sec) {
+        bottom += node.offsetTop
+        node = node.offsetParent as HTMLElement | null
+      }
       // Room for the fade that sits between the content and the tab bar.
-      setFit(Math.ceil(bottom + rem(1.4) + floor))
+      setFit(Math.ceil(bottom + rem(FADE + 0.2) + floor))
     }
     measure()
     const ro = new ResizeObserver(measure)
     ro.observe(el)
     if (head.current) ro.observe(head.current)
+    // Anything appearing above the element (a replan card, say) moves it, so watch the content too.
+    const content = scroller.current?.firstElementChild
+    if (content) ro.observe(content)
     return () => ro.disconnect()
   }, [clearTabs, halfTo, floor, h])
 
@@ -86,7 +97,7 @@ export function BottomSheet({ snap, onSnap, peek, half, topGap, header, children
     const el = scroller.current
     if (!el || !clearTabs || !h) return
     const cut = Math.max(0, h - floor - (rem(topGap) + y.get() + (head.current?.offsetHeight ?? 0)))
-    const img = `linear-gradient(180deg, #000 ${Math.max(0, cut - rem(1.25)).toFixed(1)}px, transparent ${cut.toFixed(1)}px)`
+    const img = `linear-gradient(180deg, #000 ${Math.max(0, cut - rem(FADE)).toFixed(1)}px, transparent ${cut.toFixed(1)}px)`
     el.style.maskImage = img
     el.style.setProperty('-webkit-mask-image', img)
   }, [clearTabs, floor, h, topGap, y])
@@ -120,7 +131,7 @@ export function BottomSheet({ snap, onSnap, peek, half, topGap, header, children
   return (
     <div ref={wrap} className="pointer-events-none absolute inset-0 z-20">
       {/* Measures where the top of the floating tab bar sits, plus a little air. */}
-      <div ref={probe} aria-hidden className="absolute bottom-0 w-0" style={{ height: 'calc(max(var(--safe-bottom), 0.75rem) + 4.375rem)' }} />
+      <div ref={probe} aria-hidden className="absolute bottom-0 w-0" style={{ height: 'calc(max(var(--safe-bottom), 0.75rem) + 4.125rem)' }} />
       <motion.section
         ref={section}
         drag="y"
