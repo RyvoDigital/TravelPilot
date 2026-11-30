@@ -5,3 +5,4 @@ dev-dist
 references/
 .vercel
 *.local
+.env*

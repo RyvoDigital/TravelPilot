@@ -42,9 +42,9 @@ Screenshots of every screen at phone and laptop size are in `screenshots/`. They
 
 ## Put it on an iPhone home screen
 
-The iPhone needs to load the app once over **HTTPS** to install it properly (a service worker does not run on a plain `http://192.168...` address). The simplest route is to deploy it (see below) and then:
+The iPhone needs to load the app once over **HTTPS** to install it properly (a service worker does not run on a plain `http://192.168...` address). Use the live version (see below):
 
-1. Open the address in **Safari** on the iPhone.
+1. Open https://travelpilot-gamma.vercel.app in **Safari** on the iPhone.
 2. Tap **Share**, then **Add to Home Screen**, then **Add**.
 3. Open TravelPilot from the home screen. It runs full screen with no browser bar.
 4. Open it once while online and wait a few seconds. After that it works in airplane mode.
@@ -97,19 +97,17 @@ Times are a guide. Everything in quotes is something you can say.
 
 If you have spare time, press `R`, then `2` (museum closed, walking doubles to 8.4 km) or `3` (late flight, same five stops in a new order).
 
-## Deploying to Vercel
+## Live version
 
-The project is ready for Vercel as a static build (`vercel.json` is included). Nothing has been deployed and no account has been created.
+The app is deployed on Vercel at **https://travelpilot-gamma.vercel.app** (project `travelpilot`, team "Ryvo Digital's projects").
 
-When you want it online:
+The Vercel project is connected to the GitHub repository, so every push to `main` builds and publishes a new production version. To deploy by hand instead:
 
 ```bash
-npm i -g vercel
-vercel          # preview deployment
-vercel --prod   # production
+vercel deploy --prod
 ```
 
-Or import the folder at vercel.com. The build command is `npm run build` and the output folder is `dist`.
+`.vercelignore` keeps `references/`, `screenshots/` and `PROMPT.md` out of manual uploads.
 
 ## How it is built
 
