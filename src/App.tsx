@@ -1,10 +1,10 @@
 import { useEffect, type ReactNode } from 'react'
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
 import { useApp, TAB_SCREENS, type Screen } from './state/store'
-import { useLayoutMode } from './lib/useLayoutMode'
+import { simulatedIos, useLayoutMode } from './lib/useLayoutMode'
 import { ModeContext } from './lib/mode'
 import { useReduced } from './lib/useReduced'
-import { PhoneFrame } from './components/PhoneFrame'
+import { PhoneFrame, StatusBar } from './components/PhoneFrame'
 import { ControlRail, StoryRail } from './components/PresenterRail'
 import { TabBar } from './components/TabBar'
 import { Notification, Toast } from './components/Notification'
@@ -78,7 +78,7 @@ function useShortcuts() {
 function AppScreens() {
   const screen = useApp((s) => s.screen)
   const dir = useApp((s) => s.dir)
-  const tabs = useApp((s) => TAB_SCREENS.includes(s.screen) && !s.detail && !s.aiDark)
+  const tabs = useApp((s) => TAB_SCREENS.includes(s.screen) && !s.detail && !s.aiDark && !s.modal)
   const floor = tabs && screen !== 'plan' && screen !== 'today'
   const reduced = useReduced()
   const Current = SCREENS[screen]
@@ -159,6 +159,19 @@ export default function App() {
         ) : (
           <div className="fixed inset-0">
             <AppScreens />
+            {/*
+              On an installed iPhone the app runs behind the status bar and iOS draws the clock
+              in white. This tint keeps it readable on light screens without reading as a bar:
+              a deeper sky at the very top that fades away. On dark screens it is a faint shadow.
+            */}
+            <div aria-hidden className="status-tint" data-tone={tone} />
+            {simulatedIos() && (
+              <>
+                <StatusBar tone="light" />
+                <div className="pointer-events-none absolute left-1/2 top-[0.7rem] z-[71] h-[2.3rem] w-[7.8rem] -translate-x-1/2 rounded-full bg-black" />
+                <div className="pointer-events-none absolute bottom-[0.5rem] left-1/2 z-[71] h-[0.3125rem] w-[8.6rem] -translate-x-1/2 rounded-full bg-ink/85" />
+              </>
+            )}
           </div>
         )}
       </ModeContext.Provider>

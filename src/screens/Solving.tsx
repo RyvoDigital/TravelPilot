@@ -5,6 +5,7 @@ import { DAYS_COMPARED, evaluate, planFor, SOLVE_CANDIDATES } from '../data/plan
 import { STOP_IDS } from '../data/stops'
 import { TRIP } from '../data/trip'
 import { useApp } from '../state/store'
+import { useTrip } from '../state/trip'
 import { BarcelonaMap } from '../map/BarcelonaMap'
 import { CountUp } from '../components/CountUp'
 import { RoleBadge } from '../components/RoleBadge'
@@ -15,7 +16,7 @@ type Phase = 'find' | 'solve' | 'explain'
 
 const TOOLS = [
   { id: 'places', icon: MapPin, call: 'find_places', label: 'Places', result: '8 found near the old town', at: 250 },
-  { id: 'hours', icon: Clock, call: 'opening_hours', label: 'Opening hours', result: '8 checked for Saturday', at: 700 },
+  { id: 'hours', icon: Clock, call: 'opening_hours', label: 'Opening hours', result: '8 checked for the day', at: 700 },
   { id: 'prices', icon: Tag, call: 'prices', label: 'Prices', result: `8 checked at ${TRIP.pricesCheckedAt}`, at: 1150 },
 ]
 
@@ -25,6 +26,7 @@ export function SolvingScreen() {
   const setPipeline = useApp((s) => s.setPipeline)
   const day = useApp((s) => s.day)
   const reduced = useReduced()
+  const trip = useTrip()
   const [phase, setPhase] = useState<Phase>('find')
   const [done, setDone] = useState(0)
   const [cand, setCand] = useState(0)
@@ -118,7 +120,7 @@ export function SolvingScreen() {
                           {ok ? <Check weight="bold" className="h-3 w-3" /> : <Icon className="h-3.5 w-3.5" />}
                         </span>
                         <span className="font-semibold text-ink">{t.label}</span>
-                        <span className={`ml-auto transition-opacity duration-300 ${ok ? 'text-ink-2 opacity-100' : 'text-ink-3 opacity-60'}`}>{ok ? t.result : 'calling tool'}</span>
+                        <span className={`ml-auto transition-opacity duration-300 ${ok ? 'text-ink-2 opacity-100' : 'text-ink-3 opacity-60'}`}>{ok ? (t.id === 'hours' ? `8 checked for ${trip.weekday}` : t.result) : 'calling tool'}</span>
                       </motion.li>
                     )
                   })}

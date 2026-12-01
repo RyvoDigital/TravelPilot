@@ -20,7 +20,7 @@ Open http://localhost:5173.
 - On a **wide window** you get the iPhone frame with the presenter rails on either side.
 - On a **phone-sized window** (or an installed app) you get just the app, full screen.
 
-To force one or the other, add `?frame=1` or `?frame=0` to the address.
+To force one or the other, add `?frame=1` or `?frame=0` to the address. Add `?ios=1` to imitate an installed iPhone in a phone-sized window: it draws a white status bar and applies the iPhone's top and bottom insets, which is how the full-screen layout was checked.
 
 ### Build for presenting
 
@@ -46,8 +46,10 @@ The iPhone needs to load the app once over **HTTPS** to install it properly (a s
 
 1. Open https://travelpilot-gamma.vercel.app in **Safari** on the iPhone.
 2. Tap **Share**, then **Add to Home Screen**, then **Add**.
-3. Open TravelPilot from the home screen. It runs full screen with no browser bar.
+3. Open TravelPilot from the home screen. It fills the whole screen: photos and sky run behind the clock and battery.
 4. Open it once while online and wait a few seconds. After that it works in airplane mode.
+
+If you installed an earlier version, remove it from the home screen and add it again. iOS keeps the status bar style from the moment the app was added.
 
 On the phone there is no frame and no rail. The four demo events are behind the small **Demo** button at the top right of each main screen.
 

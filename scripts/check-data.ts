@@ -67,5 +67,35 @@ console.log('Solve candidates:', SOLVE_CANDIDATES.map((o) => { const p = evaluat
 console.log(JSON.stringify(describeChange({ ...SUNNY_DAY }, { ...SUNNY_DAY, scenario: 'rain' }), null, 1).slice(0, 900))
 const custom = planFor({ ...SUNNY_DAY, tastes: { ana: 'Culture', ben: 'Food', carla: 'Culture' } })
 console.log('Custom tastes (Carla wants culture):', times(custom).join(' | '), JSON.stringify(custom.happiness), 'walk', custom.walkKm)
+// --- Booking options and trip totals ---
+const { bookingFor, datesLabel, weekday, planDayOf, FLIGHTS, STAYS, TRIP } = await import('../src/data/trip.ts')
+const DEF = TRIP.defaults
+const book = bookingFor({ nights: DEF.nights, budgetEach: DEF.budgetEach })
+eq('Default trip: flight, stay, food, total', [book.flightCost, book.stayCost, book.foodCost, book.total], [156, 472, 225, 853])
+eq('Default selection', [book.flight.id, book.stay.id, book.fits, book.adjusted], ['vueling', 'casa-llum', true, false])
+eq('Default dates and plan day', [datesLabel(DEF.start, DEF.nights), `${weekday(planDayOf(DEF.start))} ${planDayOf(DEF.start)}`], ['Thu 10 to Mon 14 June', 'Saturday 12'])
+eq('Default options shown and hidden', [book.flights.length, book.hiddenFlights, book.stays.length, book.hiddenStays], [4, 0, 4, 2])
+// Every option that is shown must keep the whole trip inside the budget, for every nights and budget setting.
+let shown = 0
+let over = 0
+for (let nights = TRIP.limits.minNights; nights <= TRIP.limits.maxNights; nights++) {
+  for (let budget = TRIP.limits.minBudget; budget <= TRIP.limits.maxBudget; budget += TRIP.limits.budgetStep) {
+    for (const f of FLIGHTS) {
+      for (const st of STAYS) {
+        const b = bookingFor({ nights, budgetEach: budget, flightId: f.id, stayId: st.id })
+        if (!b.fits) continue
+        for (const x of b.flights) { shown++; if (x.price + b.stayCost + b.foodCost > budget) over++ }
+        for (const x of b.stays) { shown++; if (b.flightCost + x.perNight * nights + b.foodCost > budget) over++ }
+        if (b.total > budget) over++
+        if (b.hiddenFlights + b.flights.length !== FLIGHTS.length || b.hiddenStays + b.stays.length !== STAYS.length) over++
+      }
+    }
+  }
+}
+eq(`Options shown over budget (of ${shown} checked)`, over, 0)
+const tight = bookingFor({ nights: 7, budgetEach: 600 })
+eq('Nothing fits EUR 600 for 7 nights: cheapest trip shown, flagged', [tight.fits, tight.flight.id, tight.stay.id, tight.total], [false, 'ryanair', 'guesthouse', 128 + 62 * 7 + 45 * 8])
+const five = bookingFor({ nights: 5, budgetEach: 1200 })
+eq('Five nights: stay 590, food 270, total 1016', [five.stayCost, five.foodCost, five.total], [590, 270, 1016])
 console.log(failed ? `\n${failed} CHECK(S) FAILED` : '\nAll checks passed')
 process.exit(failed ? 1 : 0)

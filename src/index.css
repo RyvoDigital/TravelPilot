@@ -395,3 +395,32 @@
 .map-pin-label {
   transition: transform 260ms var(--ease-out);
 }
+
+/* ?ios=1: stand in for an installed iPhone's insets (59pt status bar, 34pt home indicator). */
+:root[data-ios='sim'] {
+  --safe-top: 3.6875rem;
+  --safe-bottom: 2.125rem;
+}
+
+/*
+  The top of the screen on an installed iPhone. Its height follows the status bar inset,
+  so it is absent in a normal browser tab and in the laptop frame.
+*/
+.status-tint {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: calc(var(--safe-top) * 1.7);
+  z-index: 65;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    oklch(0.5 0.12 248 / 0.62) 0%,
+    oklch(0.54 0.115 246 / 0.44) 34%,
+    oklch(0.6 0.1 244 / 0.2) 66%,
+    oklch(0.66 0.09 242 / 0) 100%
+  );
+  transition: opacity 600ms ease;
+}
+.status-tint[data-tone='light'] {
+  background: linear-gradient(180deg, oklch(0.16 0.03 262 / 0.42) 0%, oklch(0.16 0.03 262 / 0.16) 55%, oklch(0.16 0.03 262 / 0) 100%);
+}

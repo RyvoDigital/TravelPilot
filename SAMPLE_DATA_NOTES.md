@@ -111,18 +111,61 @@ The 9 km walking cap is mine.
 
 With the default tastes the app always shows the brief's scenarios. If someone changes a taste on the Group screen, the app runs a real exhaustive search over all 6,720 ordered five-stop days for that group. Those results are computed, not from your deliverables.
 
+## Invented: booking options
+
+The default selection is exactly the trip in your deliverables: flight EUR 156, Casa Llum four nights EUR 472, food EUR 225, total EUR 853 each. Every other option is made up.
+
+**Flights** (Madrid to Barcelona, return, price each)
+
+| Airline | Flights | Out | Price | Default |
+|---|---|---|---|---|
+| Ryanair | FR6341, FR6342 | 06:10 to 07:25 | EUR 128 | |
+| Vueling | VY1009, VY1016 | 07:25 to 08:40 | EUR 156 | yes |
+| Iberia | IB3012, IB3019 | 10:15 to 11:35 | EUR 194 | |
+| Air Europa | UX7701, UX7708 | 13:40 to 15:00 | EUR 239 | |
+
+**Stays** (price each, per night)
+
+| Name | Type | Area | Per night | Four nights | Default |
+|---|---|---|---|---|---|
+| Hostal Marina | Guesthouse | Barceloneta | EUR 62 | EUR 248 | |
+| Pis Sant Pere | Apartment | Sant Pere | EUR 84 | EUR 336 | |
+| Casa Llum | Boutique hotel | El Born | EUR 118 | EUR 472 | yes |
+| Hotel Aribau | 4-star hotel | Eixample | EUR 149 | EUR 596 | |
+| Gran Hotel Laietana | 5-star hotel | Gothic Quarter | EUR 236 | EUR 944 | |
+| Palau Montcada | 5-star palace hotel | Passeig de Gracia | EUR 310 | EUR 1,240 | |
+
+**Rules** (in `bookingFor`, `src/data/trip.ts`)
+
+- Trip total each = flight + (stay per night x nights) + food.
+- Food = EUR 45 a day, and days = nights + 1. Four nights is five days, EUR 225.
+- A stay is shown only if the chosen flight + that stay + food is within the budget each. A flight is shown only if that flight + the chosen stay + food is within the budget. The screen says how many were hidden.
+- With the defaults (EUR 1,200 each, four nights) all four flights fit, four stays fit, and two stays are hidden (Gran Hotel Laietana and Palau Montcada).
+- If a change of budget or nights puts the current choice over budget, the app keeps the flight if it can and steps down to the best stay that fits.
+- If nothing fits (for example EUR 600 each for seven nights), it shows the cheapest trip and says so.
+- Walking times and the map do not change with the stay. The route always starts from the same point; only the name in "walk from ..." follows the chosen stay.
+
+`npm run check:data` checks the default numbers and that no shown option ever takes a trip over budget, across every nights and budget setting.
+
+## Invented: what you can change on the Clarify screen
+
+- **Dates**: any range from Mon 7 to Sun 20 June. **Nights**: 3 to 7. The two stay in sync.
+- **Budget each**: EUR 600 to EUR 2,000 in steps of 50. Default EUR 1,200.
+- **The planned day** shown on the Plan, Today and group-chat screens is the third day of the trip. With the default dates that is Saturday 12 June. The plan itself (stops, times, scores) does not change with the dates.
+- The three friends are fixed. Their tastes can be changed (on the Clarify and Group screens); the people cannot, because every score in the sample data belongs to these three.
+
 ## Invented: everything else
 
 - **The request**: I put one sentence in front of your default example so that the Clarify screen has a place and a budget to report: "A long weekend in Barcelona, about 1,200 euros each. Art for Ana, tapas for Ben, nightlife for Carla." Your real test ("somewhere warm-ish in Spain, around 300 euros each", EUR 900, destination unknown) is shown on the Clarify screen as a quoted receipt.
-- **Dates**: Thu 10 to Mon 14 June. The planned day is Saturday 12 June.
+- **Default dates**: Thu 10 to Mon 14 June (1 June is taken to be a Tuesday).
 - **Clock in the Today view**: 10:42 (08:05 for the late flight).
 - **Weather**: 24 degrees and sunny; 17 degrees with rain from 19:00.
-- **Hotel**: "Casa Llum, El Born", EUR 118 a night each (472 / 4). **Flight**: Vueling VY1009 and VY1016, MAD to BCN. Providers named on the buttons: Skyscanner and Booking.com.
-- **Food**: described as five days at EUR 45.
+- **Providers named on the buttons**: Skyscanner and Booking.com.
 - **Prices "checked at"**: 08:40.
 - **Local score**: every rating, review count and score on the stop detail screen is made up. The screen labels the idea "Our hypothesis, to be tested."
 - **Solve animation**: "6,720 possible days compared" is 8 x 7 x 6 x 5 x 4, the true number of ordered five-stop days in a pool of eight.
 - **Group chat**: all messages.
+- **Trip Pass payment**: the confirmation sheet is a mock. Nothing is charged and no payment details are asked for.
 
 ## One thing to be ready for
 

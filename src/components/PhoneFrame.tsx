@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-function StatusBar({ tone }: { tone: 'dark' | 'light' }) {
+export function StatusBar({ tone }: { tone: 'dark' | 'light' }) {
   return (
     <div
       className={`pointer-events-none absolute inset-x-0 top-0 z-[70] flex h-[3.375rem] items-end justify-between px-[2.1rem] pb-[0.8rem] transition-colors duration-500 ${

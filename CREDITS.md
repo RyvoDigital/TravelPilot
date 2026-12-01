@@ -22,5 +22,10 @@ All files live in `src/assets/photos/`. Every photo was cropped and/or resized a
 | `ana.webp` | Portrait of a smiling woman, dark hair in a bun, white background | Jake Nackos | Unsplash Licence | https://unsplash.com/photos/woman-in-white-crew-neck-shirt-smiling-IF9TK5Uy-KI |
 | `ben.webp` | Portrait of a smiling man, dark curly hair, plain background | Alef Morais | Unsplash Licence | https://unsplash.com/photos/a-smiling-man-in-a-black-shirt-LPvi7DMp-HU |
 | `carla.webp` | Portrait of a smiling woman with long curly hair | Nolan Manning | Unsplash Licence | https://unsplash.com/photos/smiling-woman-at-wooden-table-Ll9YOG20UFI |
+| `stay-guesthouse.webp` | Simple, bright room with a white bed and a brass wall lamp | ubeyonroad | Unsplash Licence | https://unsplash.com/photos/a-neatly-made-bed-with-white-linens-in-a-bedroom-a2LzYQ8Nt-E |
+| `stay-apartment.webp` | Barcelona apartment living room with old wooden balcony doors, linen curtains, a palm and a daybed | Matthias Koch | Unsplash Licence | https://unsplash.com/photos/green-plant-near-brown-wooden-cabinet-sPIiyhDxu8M |
+| `stay-fourstar.webp` | Modern hotel room with a large bed, mirrored wall and bedside lamps | Antonio Araujo | Unsplash Licence | https://unsplash.com/photos/a-neatly-made-bed-with-white-pillows-and-lamps-SKs0z89rL2w |
+| `stay-fivestar.webp` | Rooftop pool and loungers at sunset with the Sagrada Familia on the skyline | Marc Wieland | Unsplash Licence | https://unsplash.com/photos/rooftop-pool-and-lounge-chairs-at-sunset-overlooking-city-UzFKuapcDoM |
+| `stay-palace.webp` | Ornate Modernista stair hall in Barcelona with a wrought-iron staircase and arched windows | Oskar Kadaksoo | Unsplash Licence | https://unsplash.com/photos/a-staircase-in-a-building-with-a-wrought-iron-railing-qMwc4EKP3rg |
 
 Licence text: Unsplash Licence, https://unsplash.com/license (free to use and modify; attribution is appreciated but not required). No Creative Commons photo remains in the set.

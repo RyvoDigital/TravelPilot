@@ -5,6 +5,7 @@ import type { ViewMode } from '../data/types'
 import { planFor, viewPlan } from '../data/planner'
 import { TRIP } from '../data/trip'
 import { useApp } from '../state/store'
+import { useTrip } from '../state/trip'
 import { BarcelonaMap } from '../map/BarcelonaMap'
 import { BottomSheet, type Snap } from '../components/BottomSheet'
 import { Timeline } from '../components/Timeline'
@@ -39,6 +40,7 @@ export function PlanScreen() {
   const go = useApp((s) => s.go)
   const voted = useApp((s) => s.voted)
   const [snap, setSnap] = useState<Snap>('half')
+  const trip = useTrip()
   const [half, setHalf] = useState(HALF)
   const [why, setWhy] = useState<HTMLParagraphElement | null>(null)
 
@@ -69,7 +71,7 @@ export function PlanScreen() {
           <span className="text-ink-4">/</span>
           <span className="flex items-center gap-1 text-xs text-ink-2">
             {atmo === 'rain' ? <CloudRain weight="fill" className="h-3.5 w-3.5 text-ocean" /> : <Sun weight="fill" className="h-3.5 w-3.5 text-saffron" />}
-            {TRIP.dayShort}
+            {trip.dayShort}
           </span>
         </div>
         <TrustAndDemo />
@@ -136,7 +138,7 @@ export function PlanScreen() {
           <WhatChanged />
           <WhyCard mode={mode} plan={listPlan} group={group} leadRef={setWhy} />
           <motion.div layout="position" className="flex items-center justify-between px-1 pt-1.5">
-            <h2 className="font-display text-xl font-bold text-ink">{TRIP.dayLabel}</h2>
+            <h2 className="font-display text-xl font-bold text-ink">{trip.dayLabel}</h2>
             <RoleBadge role="code" label="Scheduled by code" />
           </motion.div>
           <motion.div layout="position" className="-mx-1.5 -mt-2">

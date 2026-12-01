@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import type { Change, DayState, FriendId, ScenarioId, StopId, Taste, ViewMode, Weather } from '../data/types'
 import { describeChange, SUNNY_DAY, weatherOf } from '../data/planner'
+import { bookingFor, clampDates, DEFAULT_FLIGHT, DEFAULT_STAY, TRIP } from '../data/trip'
 
 export type Screen = 'welcome' | 'describe' | 'clarify' | 'group' | 'solving' | 'plan' | 'vote' | 'book' | 'today' | 'pass'
 export type PipelineStep = 'listen' | 'clarify' | 'find' | 'solve' | 'explain' | 'approve' | 'adapt'
@@ -54,8 +55,19 @@ interface AppState {
   dir: 1 | -1
   pipelineOverride: PipelineStep | null
 
-  dates: string | null
-  nights: number | null
+  /** First night of the trip, as a day of June. */
+  start: number
+  nights: number
+  /** EUR per person for the whole trip. */
+  budgetEach: number
+  /** True once the person has set or confirmed the dates and nights themselves. */
+  answered: boolean
+  flightId: string
+  stayId: string
+  /** Which Trip Pass is active, if any. */
+  pass: 'trip' | 'annual' | null
+  /** True while a full-width sheet is up, so the tab bar steps out of the way. */
+  modal: boolean
   savedPlace: StopId | null
 
   /** The logical state of the day. */
@@ -83,7 +95,13 @@ interface AppState {
   step: (delta: 1 | -1) => void
   setPipeline: (step: PipelineStep | null) => void
   setTaste: (friend: FriendId, taste: Taste) => void
-  answer: (patch: { dates?: string; nights?: number }) => void
+  setDates: (patch: { start?: number; nights?: number }) => void
+  setBudget: (eur: number) => void
+  confirmAnswers: () => void
+  chooseFlight: (id: string) => void
+  chooseStay: (id: string) => void
+  setPass: (pass: 'trip' | 'annual' | null) => void
+  setModal: (open: boolean) => void
   savePlace: (id: StopId | null) => void
   setViewMode: (mode: ViewMode) => void
   openDetail: (id: StopId | null) => void
@@ -119,8 +137,14 @@ export const useApp = create<AppState>((set, get) => ({
   screen: 'welcome',
   dir: 1,
   pipelineOverride: null,
-  dates: null,
-  nights: null,
+  start: TRIP.defaults.start,
+  nights: TRIP.defaults.nights,
+  budgetEach: TRIP.defaults.budgetEach,
+  answered: false,
+  flightId: DEFAULT_FLIGHT,
+  stayId: DEFAULT_STAY,
+  pass: null,
+  modal: false,
   savedPlace: null,
   day: SUNNY,
   atmo: 'sunny',
@@ -146,6 +170,7 @@ export const useApp = create<AppState>((set, get) => ({
       detail: null,
       demoOpen: false,
       aiDark: false,
+      modal: false,
       runId: s.runId + 1,
     })),
   step: (delta) => {
@@ -165,7 +190,16 @@ export const useApp = create<AppState>((set, get) => ({
       return { day, mapDay: day, listDay: day, atmo: 'sunny', replan: null, notice: null, viewMode: 'group', voted: false }
     })
   },
-  answer: (patch) => set(patch),
+  setDates: (patch) => set((s) => ({ ...clampDates(patch.start ?? s.start, patch.nights ?? s.nights), answered: true })),
+  setBudget: (eur) => {
+    const L = TRIP.limits
+    set({ budgetEach: Math.max(L.minBudget, Math.min(L.maxBudget, Math.round(eur / L.budgetStep) * L.budgetStep)) })
+  },
+  confirmAnswers: () => set({ answered: true }),
+  chooseFlight: (flightId) => set((s) => ({ flightId, booked: { ...s.booked, flight: false } })),
+  chooseStay: (stayId) => set((s) => ({ stayId, booked: { ...s.booked, hotel: false } })),
+  setPass: (pass) => set({ pass }),
+  setModal: (modal) => set({ modal }),
   savePlace: (id) => set({ savedPlace: id }),
   setViewMode: (viewMode) => set({ viewMode }),
   openDetail: (detail) => set({ detail }),
@@ -190,6 +224,9 @@ export const useApp = create<AppState>((set, get) => ({
       const prev: DayState = { scenario: 'sunny', skipped: [], tastes: cur.day.tastes }
       const next: DayState = { scenario: event, skipped: [], tastes: prev.tastes }
       const change = describeChange(prev, next)
+      // Name the flight the person actually chose.
+      const flight = bookingFor({ nights: cur.nights, budgetEach: cur.budgetEach, flightId: cur.flightId, stayId: cur.stayId }).flight
+      change.notification.title = change.notification.title.replace('VY1009', flight.code)
       set({
         day: next,
         viewMode: 'group',

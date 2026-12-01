@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 
 export type LayoutMode = 'framed' | 'bare'
 
+export const simulatedIos = () => new URLSearchParams(window.location.search).get('ios') === '1'
+
 const PHONE_H = 852
 const FRAME_CHROME = 26 // bezel, top and bottom
 const STAGE_MARGIN = 44
@@ -14,7 +16,7 @@ function compute(): { mode: LayoutMode; scale: number } {
     // iOS Safari home-screen apps
     (navigator as unknown as { standalone?: boolean }).standalone === true
   const phoneSized = window.innerWidth < 820
-  const framed = forced === '1' || (forced !== '0' && !standalone && !phoneSized)
+  const framed = !simulatedIos() && (forced === '1' || (forced !== '0' && !standalone && !phoneSized))
   if (!framed) return { mode: 'bare', scale: 1 }
   // Fit the phone to the height, and the phone plus both rails to the width.
   const byHeight = (window.innerHeight - STAGE_MARGIN) / (PHONE_H + FRAME_CHROME)
@@ -45,6 +47,8 @@ export function useLayoutMode(): LayoutMode {
     const root = document.documentElement
     root.style.fontSize = state.mode === 'framed' ? `${16 * state.scale}px` : ''
     root.dataset.mode = state.mode
+    // ?ios=1 imitates an installed iPhone (status bar and home indicator insets), for checking layouts on a laptop.
+    if (simulatedIos()) root.dataset.ios = 'sim'
   }, [state])
 
   return state.mode

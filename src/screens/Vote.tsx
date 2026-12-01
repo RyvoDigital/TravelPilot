@@ -7,6 +7,7 @@ import { STOPS } from '../data/stops'
 import { fmt1, fmtTime, planFor } from '../data/planner'
 import { TRIP } from '../data/trip'
 import { useApp } from '../state/store'
+import { useTrip } from '../state/trip'
 import { LogoMark } from '../components/Logo'
 import { RoleBadge } from '../components/RoleBadge'
 import { TrustAndDemo } from '../components/Chrome'
@@ -70,6 +71,7 @@ export function VoteScreen() {
   const go = useApp((s) => s.go)
   const openDetail = useApp((s) => s.openDetail)
   const reduced = useReduced()
+  const trip = useTrip()
   const plan = useMemo(() => planFor(day), [day])
   const [shown, setShown] = useState(voted ? INTRO.length : 0)
   const [votes, setVotes] = useState<FriendId[]>(voted ? [...FRIEND_IDS] : [])
@@ -167,7 +169,7 @@ export function VoteScreen() {
                           <RoleBadge role="code" label="Solved by code" className="ml-auto" />
                         </div>
                         <h3 className="font-display mt-2 text-2xl font-extrabold leading-7 text-ink">
-                          {TRIP.dayLabel.split(' ')[0]} <span className="text-ink-3">in {TRIP.city}</span>
+                          {trip.weekday} <span className="text-ink-3">in {TRIP.city}</span>
                         </h3>
                         <p className="mt-1 text-sm leading-5 text-ink-2">
                           {plan.order.map((id) => STOPS[id].short).join(', ')}. {fmtTime(plan.stops[0].start)} to {fmtTime(plan.stops[plan.stops.length - 1].end)}.

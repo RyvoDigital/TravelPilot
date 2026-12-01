@@ -2,7 +2,8 @@ import { useEffect, useRef } from 'react'
 import { animate, AnimatePresence, motion } from 'motion/react'
 import { Check, House, PersonSimpleWalk, Tree, X } from '@phosphor-icons/react'
 import type { Plan, PlannedStop, StopId } from '../data/types'
-import { STOPS, HOTEL } from '../data/stops'
+import { STOPS } from '../data/stops'
+import { useTrip } from '../state/trip'
 import { fmtPrice, fmtTime } from '../data/planner'
 import { rem, SPRING, useReduced } from '../lib/useReduced'
 
@@ -36,8 +37,8 @@ function Clock({ minutes, className }: { minutes: number; className?: string }) 
   )
 }
 
-function legText(s: PlannedStop, first: boolean): string {
-  const walk = `${s.walkBefore} min walk${first ? ` from ${HOTEL.name}` : ''}`
+function legText(s: PlannedStop, home: string | null): string {
+  const walk = `${s.walkBefore} min walk${home ? ` from ${home}` : ''}`
   if (s.waitBefore >= 45) return `${walk}, then free until ${fmtTime(s.start)}`
   return walk
 }
@@ -61,6 +62,7 @@ interface Props {
 
 export function Timeline({ plan, now, added = [], moved = [], onOpen, onSkip, scope, openId, focusRef }: Props) {
   const reduced = useReduced()
+  const home = useTrip().booking.stay.name
   const focus = now === undefined ? undefined : (plan.stops.find((s) => now < s.end) ?? plan.stops[plan.stops.length - 1])?.id
   return (
     <ol className="relative">
@@ -89,7 +91,7 @@ export function Timeline({ plan, now, added = [], moved = [], onOpen, onSkip, sc
                   <span className="h-8 w-px bg-[linear-gradient(var(--color-ink-4)_50%,transparent_50%)] bg-[length:1px_0.3125rem]" />
                 </span>
                 {i === 0 ? <House className="h-3 w-3" /> : <PersonSimpleWalk className="h-3 w-3" />}
-                <span>{legText(s, i === 0)}</span>
+                <span>{legText(s, i === 0 ? home : null)}</span>
               </div>
 
               <div

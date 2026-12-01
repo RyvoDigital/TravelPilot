@@ -3,8 +3,8 @@ import { AnimatePresence, motion } from 'motion/react'
 import { CloudRain, Sun } from '@phosphor-icons/react'
 import { fmtTime, nowFor, planFor } from '../data/planner'
 import { STOPS } from '../data/stops'
-import { TRIP } from '../data/trip'
 import { useApp } from '../state/store'
+import { useTrip } from '../state/trip'
 import { BarcelonaMap } from '../map/BarcelonaMap'
 import { BottomSheet, type Snap } from '../components/BottomSheet'
 import { Timeline } from '../components/Timeline'
@@ -37,6 +37,7 @@ export function TodayScreen() {
   const detail = useApp((s) => s.detail)
   const skip = useApp((s) => s.skip)
   const [snap, setSnap] = useState<Snap>('half')
+  const trip = useTrip()
   const [half, setHalf] = useState(HALF)
   const [focusRow, setFocusRow] = useState<HTMLLIElement | null>(null)
 
@@ -66,7 +67,7 @@ export function TodayScreen() {
 
       <header className="absolute inset-x-0 z-10 flex items-start justify-between px-5" style={{ top: 'calc(var(--safe-top) + 0.5rem)' }}>
         <div className={`transition-colors duration-1000 ${rain ? 'text-white' : 'text-ink'}`}>
-          <p className={`text-xs font-medium transition-colors duration-1000 ${rain ? 'text-white/75' : 'text-ink-2'}`}>{TRIP.dayLabel}</p>
+          <p className={`text-xs font-medium transition-colors duration-1000 ${rain ? 'text-white/75' : 'text-ink-2'}`}>{trip.dayLabel}</p>
           <h1 className="font-display mt-0.5 text-4xl font-extrabold leading-10">Today</h1>
           <div className="mt-1.5 flex h-6 items-center gap-1.5 text-sm font-medium">
             <AnimatePresence mode="popLayout" initial={false}>
